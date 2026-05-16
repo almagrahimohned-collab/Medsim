@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <meta name="theme-color" content="#040a18"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="MedSim IM"/>
+  <title>MedSim IM</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏥</text></svg>"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#040a18;color:#e2e8f0;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:#1a2744;border-radius:2px}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;border:none;cursor:pointer;font-family:inherit;font-weight:600;border-radius:8px;transition:all .2s;outline:none}
+.btn-primary{background:linear-gradient(135deg,#1d4ed8,#1e40af);color:#fff;padding:12px 20px;font-size:14px}
+.btn-primary:active{transform:scale(.97)}
+.btn-primary:disabled{opacity:.35;pointer-events:none}
+.btn-ghost{background:transparent;color:#475569;border:1px solid #1a2744;padding:7px 14px;font-size:12px;border-radius:6px}
+.btn-ghost:active{background:#0a1530}
+.btn-sm{padding:7px 14px;font-size:12px}
+.btn-icon{background:#0a1530;border:1px solid #1a2744;color:#475569;width:34px;height:34px;border-radius:8px;font-size:16px}
+
+/* ── Nav ── */
+#nav{background:#030915;border-bottom:1px solid #0f1a30;padding:0 16px;display:flex;align-items:center;justify-content:space-between;height:52px;flex-shrink:0;position:sticky;top:0;z-index:100}
+.nav-logo{display:flex;align-items:center;gap:10px}
+.nav-logo-icon{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#1d4ed8,#1e3a8a);display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 0 10px #1d4ed830}
+.nav-title{font-weight:700;font-size:14px;color:#f1f5f9;letter-spacing:.3px}
+.nav-title span{color:#2563eb}
+.nav-tabs{display:flex;gap:0}
+.nav-tab{background:none;border:none;cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;padding:8px 14px;border-bottom:2px solid transparent;transition:all .15s;letter-spacing:.5px;color:#334155}
+.nav-tab.active{color:#60a5fa;border-bottom-color:#60a5fa}
+.nav-actions{display:flex;gap:6px;align-items:center}
+
+/* ── Badge ── */
+.badge{position:absolute;top:3px;right:1px;background:#1d4ed8;color:#fff;border-radius:50%;width:16px;height:16px;font-size:9px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.tab-wrap{position:relative}
+
+/* ── Screens ── */
+.screen{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+
+/* ── Setup ── */
+#setup-screen{align-items:center;justify-content:center;padding:24px 20px}
+.setup-inner{width:100%;max-width:500px}
+.setup-hero{text-align:center;margin-bottom:36px}
+.setup-hero-icon{width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,#0a1f4a,#0c2461);border:1px solid #1d4ed830;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 16px;box-shadow:0 0 30px #1d4ed818}
+.setup-hero h1{font-size:20px;font-weight:700;color:#f1f5f9;margin-bottom:6px}
+.setup-hero p{color:#334155;font-size:11px;letter-spacing:.5px}
+.setup-label{font-size:10px;color:#1e3a5f;margin-bottom:10px;font-weight:700;letter-spacing:2px}
+.spec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:24px}
+.spec-btn{background:#060e24;border:1px solid #0f1a30;color:#334155;cursor:pointer;font-family:inherit;border-radius:10px;transition:all .2s;font-size:12px;font-weight:500;padding:11px 6px;text-align:center}
+.spec-btn.active{background:#0a1f4a;border-color:#1d4ed8;color:#60a5fa;box-shadow:0 0 14px #1d4ed825}
+.spec-btn:active:not(.active){background:#0a1020}
+.spec-btn span{display:block;font-size:20px;margin-bottom:4px}
+.diff-row{display:flex;gap:7px;margin-bottom:28px}
+.diff-btn{flex:1;background:#060e24;border:1px solid #0f1a30;color:#334155;cursor:pointer;font-family:inherit;border-radius:10px;padding:10px 6px;font-size:12px;font-weight:500;transition:all .2s;text-align:center}
+.diff-btn.active{background:#0a1f4a;border-color:#1d4ed8;color:#60a5fa}
+.lib-hint{margin-top:14px;text-align:center;font-size:12px;color:#1e3a5f;cursor:pointer;padding:8px}
+
+/* ── Chat ── */
+#case-screen{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.chat-area{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+.msg{display:flex;gap:8px;animation:slideUp .22s ease}
+.msg.user{flex-direction:row-reverse}
+.msg-avatar{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;align-self:flex-start;margin-top:2px}
+.msg-avatar.ai{background:linear-gradient(135deg,#1d4ed8,#1e3a8a);border:1px solid #1a2744}
+.msg-avatar.ai-plain{background:#0a1530;border:1px solid #1a2744}
+.msg-bubble{max-width:76%;padding:10px 14px;font-size:13px;line-height:1.78}
+.msg-bubble.ai{background:#06101f;border:1px solid #0f1a30;border-radius:3px 12px 12px 12px;color:#cbd5e1}
+.msg-bubble.ai.first{background:#050d22;border-color:#1d4ed825}
+.msg-bubble.user{background:#0a1f4a;border:1px solid #1d4ed840;border-radius:12px 3px 12px 12px;color:#93c5fd}
+.msg-tag{font-size:9px;color:#1d4ed8;letter-spacing:2px;margin-bottom:7px;font-weight:700}
+.typing{display:flex;gap:5px;align-items:center;padding:12px 14px;background:#06101f;border:1px solid #0f1a30;border-radius:3px 12px 12px 12px}
+.dot{width:6px;height:6px;border-radius:50%;background:#1d4ed8;animation:dotPulse 1.2s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:.15s}
+.dot:nth-child(3){animation-delay:.3s}
+.case-end-card{background:#030f1a;border:1px solid #164e63;border-radius:12px;padding:16px;text-align:center;margin:4px 0;animation:slideUp .25s ease}
+.quick-bar{padding:7px 12px;border-top:1px solid #0f1a30;background:#030915;display:flex;gap:6px;overflow-x:auto;flex-shrink:0}
+.quick-bar::-webkit-scrollbar{height:0}
+.quick-btn{background:#060e24;border:1px solid #0f1a30;color:#2a3f6f;cursor:pointer;font-family:inherit;border-radius:5px;padding:5px 10px;font-size:11px;transition:all .15s;white-space:nowrap;flex-shrink:0}
+.quick-btn:active{background:#0a1530;color:#60a5fa}
+.quick-btn:disabled{opacity:.3;pointer-events:none}
+.input-bar{padding:10px 12px;background:#030915;display:flex;gap:8px;align-items:flex-end;flex-shrink:0}
+#msg-input{flex:1;background:#06101f;border:1px solid #1a2744;border-radius:10px;padding:9px 13px;color:#94a3b8;font-size:13px;font-family:inherit;outline:none;line-height:1.6;resize:none;max-height:120px;min-height:40px}
+#msg-input::placeholder{color:#1e3a5f}
+
+/* ── Library ── */
+#library-screen{padding:18px 16px;overflow-y:auto}
+.lib-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.lib-header h2{font-size:18px;font-weight:700;color:#f1f5f9}
+.lib-header p{font-size:11px;color:#334155;margin-top:2px;letter-spacing:.5px}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.case-card{background:#08112b;border:1px solid #1a2744;border-radius:12px;padding:14px;cursor:pointer;transition:border-color .2s;-webkit-user-select:none}
+.case-card:active{border-color:#1d4ed8;background:#0a1530}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.card-title{font-weight:600;font-size:13px;color:#e2e8f0;margin-bottom:3px;line-height:1.4}
+.card-cc{font-size:11px;color:#475569;margin-bottom:10px}
+.card-tags{display:flex;flex-wrap:wrap;gap:4px}
+.card-tag{background:#0f1f3d;border:1px solid #1a2744;border-radius:4px;padding:2px 7px;font-size:10px;color:#64748b}
+.card-footer{margin-top:10px;padding-top:9px;border-top:1px solid #0f1f3d;display:flex;justify-content:space-between;align-items:center}
+.card-meta{font-size:10px;color:#1e3a5f}
+.btn-delete{background:none;border:none;color:#1e3a5f;cursor:pointer;font-size:11px;padding:2px 6px;font-family:inherit}
+.lib-empty{text-align:center;padding:60px 20px;background:#06101f;border-radius:14px;border:1px dashed #1a2744;margin-top:8px}
+.lib-empty-icon{font-size:36px;margin-bottom:14px}
+.lib-empty h3{font-weight:600;color:#475569;margin-bottom:6px;font-size:14px}
+.lib-empty p{font-size:12px;color:#334155;margin-bottom:20px}
+
+/* ── Spec/Score tags ── */
+.spec-tag{border-radius:4px;padding:2px 8px;font-size:10px;font-weight:700;letter-spacing:.5px}
+.score-badge{border-radius:5px;padding:1px 7px;font-size:11px;font-weight:700}
+.date-label{font-size:10px;color:#334155}
+
+/* ── Modal ── */
+.modal-overlay{position:fixed;inset:0;background:#000000cc;z-index:200;display:flex;align-items:center;justify-content:center;padding:14px}
+.modal{background:#060e24;border:1px solid #1a2744;border-radius:16px;width:100%;max-width:660px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-header{padding:14px 18px;border-bottom:1px solid #0f1f3d;display:flex;justify-content:space-between;align-items:flex-start;flex-shrink:0}
+.modal-tabs{display:flex;border-bottom:1px solid #0f1f3d;padding:0 18px;flex-shrink:0;overflow-x:auto}
+.modal-tab{background:none;border:none;cursor:pointer;font-family:inherit;padding:10px 13px;font-size:12px;font-weight:600;color:#334155;border-bottom:2px solid transparent;white-space:nowrap;transition:all .15s}
+.modal-tab.active{color:#38bdf8;border-bottom-color:#38bdf8}
+.modal-body{flex:1;overflow-y:auto;padding:18px}
+
+/* ── Modal Content ── */
+.transcript-msg{padding:10px 13px;border-radius:10px;font-size:12.5px;line-height:1.8;margin-bottom:10px}
+.transcript-msg.user{background:#0d1f3d;border:1px solid #1a2f5a;color:#7dd3fc}
+.transcript-msg.ai{background:#080f20;border:1px solid #0f1a30;color:#cbd5e1}
+.transcript-role{font-size:9px;color:#334155;margin-bottom:5px;letter-spacing:1px;text-transform:uppercase}
+.summary-card{background:#080f20;border:1px solid #0f1a30;border-radius:10px;padding:14px;margin-bottom:12px}
+.summary-label{font-size:10px;color:#334155;letter-spacing:1px;margin-bottom:8px;font-weight:700}
+.summary-diag{font-size:15px;font-weight:700;color:#f1f5f9;margin-bottom:4px}
+.summary-cc{font-size:12px;color:#475569}
+.finding-row{display:flex;gap:8px;margin-bottom:6px;font-size:12.5px;color:#94a3b8;line-height:1.5}
+.pearl-row{display:flex;gap:8px;margin-bottom:6px;font-size:12.5px;color:#93c5fd;line-height:1.5}
+.mgmt-section{background:#080f20;border-radius:10px;overflow:hidden;margin-bottom:10px}
+.mgmt-section-header{padding:9px 13px;display:flex;align-items:center;gap:8px;border-bottom:1px solid transparent}
+.mgmt-section-title{font-size:10px;font-weight:700;letter-spacing:1.5px}
+.mgmt-section-body{padding:12px 13px;display:flex;flex-direction:column;gap:6px}
+.mgmt-row{display:flex;gap:8px;font-size:12.5px;color:#94a3b8;line-height:1.5}
+.drug-card{background:#0a1530;border-radius:7px;padding:9px 11px;border:1px solid #1a2744;margin-bottom:6px}
+.drug-name{font-size:12.5px;color:#c084fc;font-weight:600;margin-bottom:2px}
+.drug-ind{font-size:11px;color:#475569}
+.mgmt-generate{text-align:center;padding:40px 20px}
+.mgmt-generate-icon{font-size:36px;margin-bottom:12px}
+
+/* ── Key Setup ── */
+#key-screen{align-items:center;justify-content:center;padding:24px 20px}
+.key-inner{width:100%;max-width:440px;text-align:center}
+.key-inner h1{font-size:20px;font-weight:700;color:#f1f5f9;margin-bottom:8px}
+.key-inner p{font-size:13px;color:#475569;margin-bottom:24px;line-height:1.7}
+.key-input{width:100%;background:#06101f;border:1px solid #1a2744;border-radius:10px;padding:12px 14px;color:#e2e8f0;font-size:13px;font-family:inherit;outline:none;margin-bottom:8px}
+.key-input:focus{border-color:#1d4ed8}
+.key-hint{font-size:11px;color:#334155;margin-bottom:20px;line-height:1.7}
+.key-hint a{color:#3b82f6;text-decoration:none}
+
+/* ── Saving indicator ── */
+.saving-bar{background:#042535;border-top:1px solid #164e63;padding:8px 16px;text-align:center;font-size:12px;color:#0891b2;flex-shrink:0}
+
+/* ── Animations ── */
+@keyframes slideUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes dotPulse{0%,80%,100%{transform:scale(.6);opacity:.3}40%{transform:scale(1);opacity:1}}
+
+/* ── Mobile tweaks ── */
+@media(max-width:480px){
+  .spec-grid{grid-template-columns:repeat(3,1fr)}
+  .modal{max-height:95vh;border-radius:16px 16px 0 0;align-self:flex-end;margin:0 0 0 0}
+  .modal-overlay{align-items:flex-end;padding:0}
+  .nav-tab{padding:8px 10px;font-size:11px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav id="nav">
+    <div class="nav-logo">
+      <div class="nav-logo-icon">🏥</div>
+      <span class="nav-title">MedSim <span>IM</span></span>
+    </div>
+    <div class="nav-tabs" id="nav-tabs"></div>
+    <div class="nav-actions" id="nav-actions"></div>
+  </nav>
+  <div id="screen-container" style="flex:1;display:flex;flex-direction:column;overflow:hidden"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+const state = {
+  view: 'key', // key | setup | case | ended | library
+  apiKey: localStorage.getItem('medsim_key') || '',
+  specialty: 'random',
+  difficulty: 'complex',
+  messages: [],
+  library: JSON.parse(localStorage.getItem('medsim_library') || '[]'),
+  selectedCase: null,
+  loading: false,
+  saving: false,
+  mgmtCache: {}, // caseId -> mgmt data
+};
+
+// ═══════════════════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════════════════
+const SYSTEM_PROMPT = `You are an advanced internal medicine and emergency medicine case simulator. You are interacting with an experienced physician.
+
+**Rules:**
+1. Open with: Patient age/sex, Chief Complaint, Vital Signs (BP/HR/RR/Temp/O2Sat), and a brief triage note
+2. Answer history questions as the patient or family
+3. Provide realistic physical exam findings when requested
+4. Return lab/imaging results in proper medical format with reference ranges
+5. Do NOT reveal the diagnosis until the physician states it or requests it
+6. At case end: score performance out of 10, give feedback, reveal full diagnosis and optimal management
+
+**Specialties:** Cardiology, Nephrology, GI, Endocrinology, Hematology, Pulmonology, Rheumatology, IM Emergency
+
+Respond in clear clinical English. Be concise but complete.`;
+
+const SUMMARY_SYSTEM = `You extract structured case summaries. Return ONLY valid JSON, no markdown, no backticks, no explanation.`;
+
+const SPECIALTIES = [
+  {id:'cardiology',  label:'Cardiology',   icon:'🫀'},
+  {id:'nephrology',  label:'Nephrology',   icon:'🫘'},
+  {id:'gastro',      label:'GI',           icon:'🫁'},
+  {id:'endocrine',   label:'Endocrine',    icon:'⚡'},
+  {id:'hematology',  label:'Hematology',   icon:'🩸'},
+  {id:'pulmo',       label:'Pulmonology',  icon:'🫧'},
+  {id:'rheum',       label:'Rheumatology', icon:'🦴'},
+  {id:'emergency',   label:'IM Emergency', icon:'🚨'},
+  {id:'random',      label:'Random',       icon:'🎲'},
+];
+
+const DIFFICULTIES = [
+  {id:'moderate',    label:'Moderate'},
+  {id:'complex',     label:'Complex'},
+  {id:'challenging', label:'Challenging'},
+];
+
+const QUICK_ACTIONS = [
+  'Medications & doses','Surgical history','Family history','Allergies',
+  'Full CBC','LFTs','RFT + Electrolytes','ABG',
+  'Troponin + BNP','D-dimer','ECHO','CT Chest','CXR','12-lead ECG',
+  'Full physical exam','My final diagnosis',
+];
+
+const SPEC_COLORS = {
+  Cardiology:'#ef4444', Nephrology:'#3b82f6', GI:'#f59e0b',
+  Endocrine:'#a855f7', Hematology:'#ec4899', Pulmonology:'#06b6d4',
+  Rheumatology:'#84cc16','IM Emergency':'#f97316', Mixed:'#94a3b8',
+};
+
+const MGMT_SECTIONS = [
+  {key:'immediate',      label:'Immediate / Acute',      icon:'🚨', color:'#ef4444'},
+  {key:'investigations', label:'Investigations',          icon:'🔬', color:'#3b82f6'},
+  {key:'pharmacological',label:'Pharmacological Tx',     icon:'💊', color:'#a855f7'},
+  {key:'nonPharm',       label:'Non-Pharmacological',    icon:'🏥', color:'#06b6d4'},
+  {key:'monitoring',     label:'Monitoring & Follow-up', icon:'📈', color:'#f59e0b'},
+  {key:'patientEd',      label:'Patient Education',      icon:'📋', color:'#22c55e'},
+];
+
+// ═══════════════════════════════════════════════════════
+// GEMINI API
+// ═══════════════════════════════════════════════════════
+async function callGemini(messages, systemOverride) {
+  const sys = systemOverride || SYSTEM_PROMPT;
+  const contents = messages.map(m => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: m.content }]
+  }));
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${state.apiKey}`,
+    {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        contents,
+        systemInstruction: { parts: [{ text: sys }] },
+        generationConfig: { maxOutputTokens: 1500, temperature: 0.7 }
+      })
+    }
+  );
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+}
+
+// ═══════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════
+function fmt(text) {
+  return (text || '')
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g,'<em>$1</em>')
+    .replace(/\n/g,'<br/>')
+    .replace(/---/g,'<hr style="border:none;border-top:1px solid #1a2744;margin:10px 0"/>');
+}
+
+function dateStr(iso) {
+  return new Date(iso).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+}
+
+function specTag(spec) {
+  const color = SPEC_COLORS[spec] || '#94a3b8';
+  return `<span class="spec-tag" style="background:${color}18;color:${color};border:1px solid ${color}35">${spec || '—'}</span>`;
+}
+
+function scoreBadge(score) {
+  if (score == null) return '';
+  const color = score >= 8 ? '#22c55e' : score >= 6 ? '#f59e0b' : '#ef4444';
+  return `<span class="score-badge" style="background:${color}20;color:${color};border:1px solid ${color}40">${score}/10</span>`;
+}
+
+function saveLibrary() {
+  localStorage.setItem('medsim_library', JSON.stringify(state.library));
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER ENGINE
+// ═══════════════════════════════════════════════════════
+function render() {
+  renderNav();
+  const container = document.getElementById('screen-container');
+
+  if (state.view === 'key')     { container.innerHTML = renderKeyScreen(); bindKey(); return; }
+  if (state.view === 'setup')   { container.innerHTML = renderSetup(); bindSetup(); return; }
+  if (state.view === 'library') { container.innerHTML = renderLibrary(); bindLibrary(); return; }
+  if (state.view === 'case' || state.view === 'ended') {
+    if (!document.getElementById('chat-area')) {
+      container.innerHTML = renderCaseShell();
+      bindCaseShell();
+    }
+    renderMessages();
+    renderCaseEnd();
+    updateCaseActions();
+  }
+  if (state.selectedCase) showModal();
+}
+
+// ── Nav ────────────────────────────────────────────────
+function renderNav() {
+  const tabs = document.getElementById('nav-tabs');
+  const actions = document.getElementById('nav-actions');
+  const isCase = state.view === 'case' || state.view === 'ended';
+
+  if (state.view === 'key') { tabs.innerHTML=''; actions.innerHTML=''; return; }
+
+  tabs.innerHTML = `
+    <div class="tab-wrap">
+      <button class="nav-tab ${isCase||state.view==='setup'?'active':''}" onclick="goSetup()">Simulator</button>
+    </div>
+    <div class="tab-wrap">
+      <button class="nav-tab ${state.view==='library'?'active':''}" onclick="goLibrary()">Library</button>
+      ${state.library.length > 0 ? `<span class="badge">${state.library.length}</span>` : ''}
+    </div>`;
+
+  if (isCase) {
+    actions.innerHTML = `
+      ${state.view==='case' ? `<button class="btn btn-ghost btn-sm" onclick="endCase()">End Case</button>` : ''}
+      <button class="btn btn-ghost btn-sm" onclick="goSetup()">New</button>`;
+  } else {
+    actions.innerHTML = `<button class="btn btn-icon" title="Settings" onclick="showKeyScreen()">⚙️</button>`;
+  }
+}
+
+// ── Key Screen ─────────────────────────────────────────
+function renderKeyScreen() {
+  return `
+  <div class="screen" id="key-screen" style="display:flex">
+    <div class="key-inner">
+      <div style="font-size:48px;margin-bottom:16px">🔑</div>
+      <h1>Enter Gemini API Key</h1>
+      <p>Your key is stored locally on your device only.<br/>Never sent anywhere except Google's API.</p>
+      <input class="key-input" type="password" id="key-input" placeholder="AIza..." value="${state.apiKey}"/>
+      <p class="key-hint">
+        Get a free key at <a href="https://aistudio.google.com" target="_blank">aistudio.google.com</a><br/>
+        → Sign in with Google → Get API Key → Create API key
+      </p>
+      <button class="btn btn-primary" style="width:100%" onclick="saveKey()">Save & Start →</button>
+    </div>
+  </div>`;
+}
+
+function bindKey() {}
+
+function saveKey() {
+  const val = document.getElementById('key-input').value.trim();
+  if (!val) { alert('Please enter your API key'); return; }
+  state.apiKey = val;
+  localStorage.setItem('medsim_key', val);
+  state.view = 'setup';
+  render();
+}
+
+function showKeyScreen() { state.view = 'key'; render(); }
+
+// ── Setup Screen ───────────────────────────────────────
+function renderSetup() {
+  const specBtns = SPECIALTIES.map(s => `
+    <button class="spec-btn ${state.specialty===s.id?'active':''}" onclick="setSpec('${s.id}')">
+      <span>${s.icon}</span>${s.label}
+    </button>`).join('');
+
+  const diffBtns = DIFFICULTIES.map(d => `
+    <button class="diff-btn ${state.difficulty===d.id?'active':''}" onclick="setDiff('${d.id}')">${d.label}</button>`).join('');
+
+  return `
+  <div class="screen" id="setup-screen" style="display:flex">
+    <div class="setup-inner">
+      <div class="setup-hero">
+        <div class="setup-hero-icon">🩺</div>
+        <h1>Internal Medicine Simulator</h1>
+        <p>AI-POWERED CLINICAL CASE TRAINING · FREE</p>
+      </div>
+      <div class="setup-label">SPECIALTY</div>
+      <div class="spec-grid">${specBtns}</div>
+      <div class="setup-label">DIFFICULTY</div>
+      <div class="diff-row">${diffBtns}</div>
+      <button class="btn btn-primary" style="width:100%;padding:13px;font-size:14px" onclick="startCase()">
+        Start Case →
+      </button>
+      ${state.library.length > 0 ? `
+        <div class="lib-hint" onclick="goLibrary()">
+          📚 ${state.library.length} saved case${state.library.length>1?'s':''} in your library →
+        </div>` : ''}
+    </div>
+  </div>`;
+}
+
+function bindSetup() {}
+function setSpec(id) { state.specialty = id; renderSetup_partial(); }
+function setDiff(id) { state.difficulty = id; renderSetup_partial(); }
+function renderSetup_partial() {
+  document.getElementById('screen-container').innerHTML = renderSetup();
+}
+
+// ── Case Screen ────────────────────────────────────────
+function renderCaseShell() {
+  const quickBtns = QUICK_ACTIONS.map(a =>
+    `<button class="quick-btn" onclick="sendQuick('${a.replace(/'/g,"\\'")}')">` + a + `</button>`
+  ).join('');
+
+  return `
+  <div id="case-screen" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+    <div class="chat-area" id="chat-area"></div>
+    <div id="saving-bar" style="display:none" class="saving-bar">💾 Saving case to library...</div>
+    <div class="quick-bar" id="quick-bar">${quickBtns}</div>
+    <div class="input-bar" id="input-bar">
+      <textarea id="msg-input" rows="1" placeholder="Ask history, request investigations, or state your diagnosis..."></textarea>
+      <button class="btn btn-primary btn-sm" id="send-btn" onclick="sendMsg()" style="padding:10px 16px">Send</button>
+    </div>
+  </div>`;
+}
+
+function bindCaseShell() {
+  const inp = document.getElementById('msg-input');
+  if (inp) {
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+    });
+    inp.addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+    });
+  }
+}
+
+function renderMessages() {
+  const area = document.getElementById('chat-area');
+  if (!area) return;
+  area.innerHTML = state.messages.map((m, i) => {
+    const isUser = m.role === 'user';
+    const avatarClass = i === 0 ? 'ai' : 'ai-plain';
+    return `
+      <div class="msg ${isUser?'user':''}">
+        ${!isUser ? `<div class="msg-avatar ${avatarClass}">${i===0?'🏥':'🤖'}</div>` : ''}
+        <div class="msg-bubble ${isUser?'user':i===0?'ai first':'ai'}">
+          ${!isUser && i===0 ? '<div class="msg-tag">◉ NEW CASE LOADED</div>' : ''}
+          <div>${fmt(m.content)}</div>
+        </div>
+      </div>`;
+  }).join('');
+
+  if (state.loading) {
+    area.innerHTML += `
+      <div class="msg">
+        <div class="msg-avatar ai-plain">🤖</div>
+        <div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+      </div>`;
+  }
+  area.scrollTop = area.scrollHeight;
+}
+
+function renderCaseEnd() {
+  const area = document.getElementById('chat-area');
+  if (!area || state.view !== 'ended' || state.loading) return;
+  const existing = area.querySelector('.case-end-card');
+  if (existing) return;
+  area.innerHTML += `
+    <div class="case-end-card">
+      <div style="font-size:22px;margin-bottom:6px">✅</div>
+      <div style="font-weight:700;color:#34d399;font-size:14px;margin-bottom:4px">Case Complete · Saved to Library</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+        <button class="btn btn-primary btn-sm" onclick="goSetup()">New Case</button>
+        <button class="btn btn-ghost btn-sm" onclick="goLibrary()">📚 Library</button>
+      </div>
+    </div>`;
+  area.scrollTop = area.scrollHeight;
+}
+
+function updateCaseActions() {
+  const qb = document.getElementById('quick-bar');
+  const ib = document.getElementById('input-bar');
+  const sb = document.getElementById('saving-bar');
+  if (state.view === 'ended') {
+    if (qb) qb.style.display = 'none';
+    if (ib) ib.style.display = 'none';
+    if (sb) sb.style.display = state.saving ? 'block' : 'none';
+  } else {
+    if (qb) { qb.style.display = 'flex'; Array.from(qb.querySelectorAll('button')).forEach(b => b.disabled = state.loading); }
+    if (ib) ib.style.display = 'flex';
+    const btn = document.getElementById('send-btn');
+    if (btn) btn.disabled = state.loading;
+  }
+}
+
+// ── Library Screen ─────────────────────────────────────
+function renderLibrary() {
+  const cards = state.library.map(e => {
+    const s = e.summary || {};
+    return `
+      <div class="case-card" onclick="openCase('${e.id}')">
+        <div class="card-top">
+          <div>${specTag(s.specialty)}</div>
+          <div style="display:flex;gap:6px;align-items:center">
+            ${scoreBadge(s.score)}
+            <span class="date-label">${dateStr(e.date)}</span>
+          </div>
+        </div>
+        <div class="card-title">${s.diagnosis || 'Unknown diagnosis'}</div>
+        <div class="card-cc">${s.chiefComplaint || ''}</div>
+        ${s.keyFindings?.length ? `
+          <div class="card-tags">
+            ${s.keyFindings.slice(0,3).map(f=>`<span class="card-tag">${f}</span>`).join('')}
+          </div>` : ''}
+        <div class="card-footer">
+          <span class="card-meta">${s.difficulty||''} · ${e.messages?.length||0} messages</span>
+          <button class="btn-delete" onclick="deleteCase(event,'${e.id}')">✕ delete</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  return `
+  <div class="screen" id="library-screen">
+    <div class="lib-header">
+      <div>
+        <h2>Case Library</h2>
+        <p>${state.library.length} SAVED CASE${state.library.length!==1?'S':''} · AUTO-SAVED</p>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="goSetup()">+ New Case</button>
+    </div>
+    ${state.library.length === 0 ? `
+      <div class="lib-empty">
+        <div class="lib-empty-icon">📋</div>
+        <h3>No cases yet</h3>
+        <p>Complete a simulation — it'll be saved here automatically</p>
+        <button class="btn btn-primary btn-sm" onclick="goSetup()">Start First Case</button>
+      </div>` : `<div class="lib-grid">${cards}</div>`}
+  </div>`;
+}
+
+function bindLibrary() {}
+
+// ═══════════════════════════════════════════════════════
+// ACTIONS
+// ═══════════════════════════════════════════════════════
+function goSetup() { state.view='setup'; state.messages=[]; state.loading=false; state.saving=false; render(); }
+function goLibrary() { state.view='library'; render(); }
+
+async function startCase() {
+  state.view = 'case';
+  state.messages = [];
+  state.loading = true;
+  render();
+
+  const specLabel = state.specialty === 'random'
+    ? 'any specialty of your choice'
+    : SPECIALTIES.find(s=>s.id===state.specialty)?.label;
+  const diffLabel = DIFFICULTIES.find(d=>d.id===state.difficulty)?.label;
+
+  const prompt = `Start a new clinical case.\nSpecialty: ${specLabel}\nDifficulty: ${diffLabel}\n\nPresent:\n1. **Patient:** (Age, Sex)\n2. **Chief Complaint:**\n3. **Vital Signs:** BP / HR / RR / Temp / O2 Sat\n4. **Triage Note:** (1–2 sentences)\n\nEnd with: "How would you like to proceed?"`;
+
+  try {
+    const reply = await callGemini([{role:'user',content:prompt}]);
+    state.messages = [{role:'assistant', content:reply}];
+  } catch(e) {
+    state.messages = [{role:'assistant', content:'⚠️ API error: ' + e.message + '\n\nCheck your API key in settings (⚙️).'}];
+  }
+  state.loading = false;
+  renderMessages();
+  updateCaseActions();
+}
+
+async function sendMsg() {
+  const inp = document.getElementById('msg-input');
+  const text = inp?.value.trim();
+  if (!text || state.loading) return;
+  inp.value = '';
+  inp.style.height = 'auto';
+  await doSend(text);
+}
+
+function sendQuick(text) { if (!state.loading) doSend(text); }
+
+async function doSend(text) {
+  const isEnd = text.toLowerCase().includes('final diagnosis') || text.toLowerCase().includes('my diagnosis');
+
+  state.messages.push({role:'user', content:text});
+  state.loading = true;
+  renderMessages();
+  updateCaseActions();
+
+  try {
+    const apiHistory = state.messages.map(m => ({role:m.role, content:m.content}));
+    let reply = await callGemini(apiHistory);
+
+    if (isEnd) {
+      const evalHistory = [
+        ...apiHistory,
+        {role:'assistant', content:reply},
+        {role:'user', content:'Evaluate my performance: diagnosis accuracy, clinical reasoning, investigations, management. Score out of 10 with specific feedback. Then reveal the complete diagnosis, pathophysiology, and optimal management plan.'}
+      ];
+      const evalReply = await callGemini(evalHistory);
+      reply = reply + '\n\n---\n\n' + evalReply;
+
+      state.messages.push({role:'assistant', content:reply});
+      state.loading = false;
+      state.view = 'ended';
+      state.saving = true;
+      renderMessages();
+      renderCaseEnd();
+      updateCaseActions();
+
+      // Auto-save
+      try {
+        const summaryPrompt = `Extract a structured summary from this case. Return ONLY JSON:\n{\n  "diagnosis": "...",\n  "specialty": "Cardiology|Nephrology|GI|Endocrine|Hematology|Pulmonology|Rheumatology|IM Emergency|Mixed",\n  "chiefComplaint": "...",\n  "keyFindings": ["...","...","..."],\n  "score": <1-10 or null>,\n  "difficulty": "Moderate|Complex|Challenging",\n  "pearls": ["...","..."]\n}\n\nCase:\n${state.messages.map(m=>m.role.toUpperCase()+': '+m.content).join('\n\n')}`;
+        const rawSummary = await callGemini([{role:'user',content:summaryPrompt}], SUMMARY_SYSTEM);
+        let summary = null;
+        try { summary = JSON.parse(rawSummary.replace(/```json|```/g,'').trim()); } catch {}
+        const entry = {
+          id: Date.now().toString(),
+          date: new Date().toISOString(),
+          specialty: state.specialty,
+          difficulty: state.difficulty,
+          messages: [...state.messages],
+          summary,
+        };
+        state.library.unshift(entry);
+        saveLibrary();
+      } catch(e) { console.error('Save error', e); }
+
+      state.saving = false;
+      updateCaseActions();
+      renderNav();
+    } else {
+      state.messages.push({role:'assistant', content:reply});
+      state.loading = false;
+      renderMessages();
+      updateCaseActions();
+    }
+  } catch(e) {
+    state.messages.push({role:'assistant', content:'⚠️ Error: ' + e.message});
+    state.loading = false;
+    renderMessages();
+    updateCaseActions();
+  }
+}
+
+function endCase() { doSend('My final diagnosis'); }
+
+// ═══════════════════════════════════════════════════════
+// LIBRARY ACTIONS
+// ═══════════════════════════════════════════════════════
+function openCase(id) {
+  state.selectedCase = state.library.find(e=>e.id===id);
+  showModal();
+}
+
+function deleteCase(evt, id) {
+  evt.stopPropagation();
+  if (!confirm('Delete this case?')) return;
+  state.library = state.library.filter(e=>e.id!==id);
+  saveLibrary();
+  render();
+}
+
+// ═══════════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════════
+let modalTab = 'transcript';
+let modalMgmt = null;
+let modalMgmtLoading = false;
+
+function showModal() {
+  const existing = document.getElementById('modal-overlay');
+  if (existing) existing.remove();
+
+  const entry = state.selectedCase;
+  if (!entry) return;
+
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'modal-overlay';
+  overlay.onclick = closeModal;
+
+  const s = entry.summary || {};
+  overlay.innerHTML = `
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px">
+            ${specTag(s.specialty)} ${scoreBadge(s.score)}
+          </div>
+          <div style="font-weight:700;font-size:15px;color:#f1f5f9">${s.diagnosis||'Completed Case'}</div>
+          <div style="font-size:11px;color:#334155;margin-top:2px">${dateStr(entry.date)}</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕ Close</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="modal-tab ${modalTab==='transcript'?'active':''}" onclick="switchModalTab('transcript')">Transcript</button>
+        <button class="modal-tab ${modalTab==='summary'?'active':''}" onclick="switchModalTab('summary')">Summary</button>
+        <button class="modal-tab ${modalTab==='management'?'active':''}" onclick="switchModalTab('management')">💊 Management</button>
+      </div>
+      <div class="modal-body" id="modal-body">
+        ${renderModalContent()}
+      </div>
+    </div>`;
+
+  document.body.appendChild(overlay);
+}
+
+function closeModal() {
+  state.selectedCase = null;
+  modalTab = 'transcript';
+  modalMgmt = null;
+  document.getElementById('modal-overlay')?.remove();
+}
+
+function switchModalTab(tab) {
+  modalTab = tab;
+  document.querySelectorAll('.modal-tab').forEach(b => {
+    b.classList.toggle('active', b.textContent.toLowerCase().includes(tab) || (tab==='management'&&b.textContent.includes('Management')));
+  });
+  document.getElementById('modal-body').innerHTML = renderModalContent();
+}
+
+function renderModalContent() {
+  const entry = state.selectedCase;
+  if (!entry) return '';
+  if (modalTab === 'transcript') return renderTranscript(entry);
+  if (modalTab === 'summary') return renderSummary(entry);
+  if (modalTab === 'management') return renderManagement(entry);
+  return '';
+}
+
+function renderTranscript(entry) {
+  return entry.messages.map(m => `
+    <div class="transcript-msg ${m.role==='user'?'user':'ai'}">
+      <div class="transcript-role">${m.role==='user'?'▶ You':'◎ Simulator'}</div>
+      <div>${fmt(m.content)}</div>
+    </div>`).join('');
+}
+
+function renderSummary(entry) {
+  const s = entry.summary;
+  if (!s) return '<p style="color:#475569;font-size:13px">No summary available.</p>';
+  return `
+    <div class="summary-card">
+      <div class="summary-label">DIAGNOSIS</div>
+      <div class="summary-diag">${s.diagnosis||'—'}</div>
+      <div class="summary-cc">${s.chiefComplaint||''}</div>
+    </div>
+    ${s.keyFindings?.length ? `
+      <div class="summary-card">
+        <div class="summary-label">KEY FINDINGS</div>
+        ${s.keyFindings.map(f=>`<div class="finding-row"><span style="color:#1d4ed8;margin-top:1px">◆</span> ${f}</div>`).join('')}
+      </div>` : ''}
+    ${s.pearls?.length ? `
+      <div class="summary-card" style="background:#06122a;border-color:#1e3a5f">
+        <div class="summary-label" style="color:#1e40af">💡 CLINICAL PEARLS</div>
+        ${s.pearls.map(p=>`<div class="pearl-row"><span style="color:#3b82f6">→</span> ${p}</div>`).join('')}
+      </div>` : ''}`;
+}
+
+function renderManagement(entry) {
+  const cid = entry.id;
+  if (modalMgmtLoading) {
+    return `<div class="mgmt-generate"><div style="font-size:36px;margin-bottom:12px">⏳</div><p style="color:#334155;font-size:13px">Generating management plan...</p></div>`;
+  }
+  const mgmt = state.mgmtCache[cid] || modalMgmt;
+  if (!mgmt) {
+    return `
+      <div class="mgmt-generate">
+        <div class="mgmt-generate-icon">💊</div>
+        <p style="font-weight:600;color:#475569;margin-bottom:6px;font-size:14px">Evidence-Based Management Plan</p>
+        <p style="font-size:12px;color:#334155;margin-bottom:20px;line-height:1.7">
+          Generate a structured drug-specific plan<br/>tailored to this case's diagnosis
+        </p>
+        <button class="btn btn-primary btn-sm" onclick="generateMgmt()">Generate Plan</button>
+      </div>`;
+  }
+  const sections = MGMT_SECTIONS.map(sec => {
+    const data = mgmt[sec.key];
+    if (!data || !data.length) return '';
+    return `
+      <div class="mgmt-section" style="border:1px solid ${sec.color}25">
+        <div class="mgmt-section-header" style="background:${sec.color}12;border-bottom-color:${sec.color}20">
+          <span style="font-size:14px">${sec.icon}</span>
+          <span class="mgmt-section-title" style="color:${sec.color}">${sec.label.toUpperCase()}</span>
+        </div>
+        <div class="mgmt-section-body">
+          ${sec.key === 'pharmacological'
+            ? data.map(d=>`<div class="drug-card"><div class="drug-name">${d.drug}</div><div class="drug-ind">${d.indication}</div></div>`).join('')
+            : data.map(d=>`<div class="mgmt-row"><span style="color:${sec.color};flex-shrink:0">▸</span><span>${d}</span></div>`).join('')
+          }
+        </div>
+      </div>`;
+  }).join('');
+
+  return sections + `<button class="btn btn-ghost btn-sm" style="width:100%;margin-top:4px" onclick="generateMgmt()">↺ Regenerate</button>`;
+}
+
+async function generateMgmt() {
+  if (!state.selectedCase) return;
+  const entry = state.selectedCase;
+  const s = entry.summary || {};
+  modalMgmtLoading = true;
+  document.getElementById('modal-body').innerHTML = renderManagement(entry);
+
+  const prompt = `You are a senior internist. Provide an evidence-based management plan.
+
+Diagnosis: ${s.diagnosis || 'Unknown'}
+Chief Complaint: ${s.chiefComplaint || ''}
+Key Findings: ${(s.keyFindings||[]).join(', ')}
+
+Return ONLY valid JSON:
+{
+  "immediate": ["step 1","step 2"],
+  "investigations": ["inv 1","inv 2"],
+  "pharmacological": [{"drug":"Name + dose + route + frequency","indication":"Why"}],
+  "nonPharm": ["intervention 1"],
+  "monitoring": ["parameter — frequency"],
+  "patientEd": ["point 1"]
+}`;
+
+  try {
+    const raw = await callGemini([{role:'user',content:prompt}], 'Return ONLY valid JSON. No markdown. No explanation.');
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const mgmt = JSON.parse(clean);
+    state.mgmtCache[entry.id] = mgmt;
+    modalMgmt = mgmt;
+  } catch(e) {
+    console.error(e);
+  }
+  modalMgmtLoading = false;
+  document.getElementById('modal-body').innerHTML = renderManagement(entry);
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+window.goSetup=goSetup; window.goLibrary=goLibrary; window.startCase=startCase;
+window.sendMsg=sendMsg; window.sendQuick=sendQuick; window.endCase=endCase;
+window.openCase=openCase; window.deleteCase=deleteCase;
+window.closeModal=closeModal; window.switchModalTab=switchModalTab;
+window.generateMgmt=generateMgmt; window.saveKey=saveKey; window.showKeyScreen=showKeyScreen;
+window.setSpec=setSpec; window.setDiff=setDiff;
+
+if (!state.apiKey) { state.view = 'key'; }
+else { state.view = 'setup'; }
+render();
+
+// PWA
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
